@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Gemini lead connected to three Codex workers</title>
+  <path d="M128 55v95m-77 51 77-51 77 51" fill="none" stroke="#5674ba" stroke-width="14" stroke-linejoin="round"/>
+  <g fill="#53cdd7" stroke="#29466d" stroke-width="5" stroke-linejoin="round">
+    <path d="m128 28 23 13.5v27L128 82l-23-13.5v-27Z"/>
+    <path d="m51 174 23 13.5v27L51 228l-23-13.5v-27Z"/>
+    <path d="m205 174 23 13.5v27L205 228l-23-13.5v-27Z"/>
+  </g>
+  <g id="gemini-lead" transform="translate(128 150)">
+    <path d="M0-48 41-24V24L0 48-41 24v-48Z" fill="#6952cb" stroke="#373568" stroke-width="5" stroke-linejoin="round"/>
+    <path id="gemini-sparkle" d="M0 -34 Q4 -4 31 0 Q4 4 0 34 Q-4 4 -31 0 Q-4 -4 0 -34Z" fill="#fff"/>
+  </g>
+</svg>

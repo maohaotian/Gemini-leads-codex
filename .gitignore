@@ -1,0 +1,5 @@
+.codex-tasks/
+.DS_Store
+Thumbs.db
+*.log
+events*.jsonl

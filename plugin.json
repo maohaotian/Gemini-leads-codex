@@ -1,0 +1,18 @@
+{
+  "name": "gemini-leads-codex",
+  "displayName": "Gemini Leads Codex",
+  "version": "1.2.0",
+  "description": "Gemini (Antigravity) leads, decomposes tasks, and verifies results. Parallel OpenAI Codex CLI workers write code and execute tasks. Toggle delegation on or off with one click, without restarting.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Add a dry-run mode to the importer and test that it leaves the destination empty.",
+    "Compare the baseline and candidate benchmarks and verify both success rates against the original data.",
+    "Separate storage from the CLI and verify that the existing commands still behave the same way."
+  ],
+  "author": {
+    "name": "maohaotian",
+    "url": "https://github.com/maohaotian"
+  },
+  "repository": "https://github.com/maohaotian/Gemini-leads-codex",
+  "homepage": "https://github.com/maohaotian/Gemini-leads-codex#readme"
+}

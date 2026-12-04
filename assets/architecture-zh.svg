@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="440" viewBox="0 0 1080 440" role="img" aria-labelledby="title desc">
+  <title id="title">Gemini Leads Codex 工作架构图</title>
+  <desc id="desc">横向展示从用户自然语言目标到 Antigravity Gemini 技术负责人、并行 OpenAI Codex CLI 工蜂执行、Lead 严格验收，以及通过交付与打回原会话热返工的完整闭环。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="leadCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2e2469"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="workerCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#122c38"/>
+      <stop offset="100%" stop-color="#0f212d"/>
+    </linearGradient>
+    <linearGradient id="passCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d332a"/>
+      <stop offset="100%" stop-color="#0b241f"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#475569" opacity="0.28"/>
+    </pattern>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#818cf8"/>
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#22d3ee"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#fbbf24"/>
+    </marker>
+    <style>
+      .sans { font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .mono { font-family: "JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, monospace; }
+    </style>
+  </defs>
+
+  <!-- Outer Canvas -->
+  <rect x="2" y="2" width="1076" height="436" rx="20" fill="url(#bg)" stroke="#334155" stroke-width="1.5"/>
+  <rect x="2" y="2" width="1076" height="436" rx="20" fill="url(#dots)"/>
+
+  <!-- Header Caption -->
+  <text x="36" y="42" class="sans" font-size="13" font-weight="700" letter-spacing="1.2" fill="#94a3b8">工作流闭环 · ORCHESTRATION LOOP</text>
+  <text x="1044" y="42" text-anchor="end" class="sans" font-size="12" font-weight="500" fill="#64748b">Gemini 统筹与验收 · Codex 并行当工蜂执行</text>
+
+  <!-- 1. User Goal Card -->
+  <g transform="translate(36, 134)">
+    <rect width="142" height="122" rx="14" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+    <rect x="14" y="14" width="60" height="22" rx="11" fill="#334155"/>
+    <text x="44" y="29" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#e2e8f0">自然提问</text>
+    <text x="16" y="64" class="sans" font-size="16" font-weight="700" fill="#f8fafc">用户目标</text>
+    <text x="16" y="86" class="sans" font-size="12" fill="#94a3b8">直接描述需求</text>
+    <text x="16" y="104" class="sans" font-size="12" fill="#94a3b8">无需手动喊开代理</text>
+  </g>
+
+  <!-- Arrow: User -> Lead -->
+  <path d="M 178 195 L 210 195" fill="none" stroke="#818cf8" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
+
+  <!-- 2. Antigravity Tech Lead (Gemini) -->
+  <g transform="translate(216, 108)">
+    <rect width="204" height="174" rx="16" fill="url(#leadCard)" stroke="#818cf8" stroke-width="1.8"/>
+    <!-- Gemini Sparkle Badge -->
+    <rect x="16" y="16" width="128" height="24" rx="12" fill="#4338ca" stroke="#818cf8" stroke-width="1"/>
+    <path d="M 29 21 Q 30.2 26.8 36 28 Q 30.2 29.2 29 35 Q 27.8 29.2 22 28 Q 27.8 26.8 29 21 Z" fill="#ffffff"/>
+    <text x="44" y="32" class="sans" font-size="11" font-weight="700" letter-spacing="0.4" fill="#eef2ff">GEMINI 主导</text>
+
+    <text x="16" y="68" class="sans" font-size="17" font-weight="700" fill="#ffffff">Antigravity</text>
+    <text x="16" y="88" class="sans" font-size="12.5" fill="#c7d2fe">Tech Lead · 统筹与派活</text>
+
+    <rect x="16" y="106" width="172" height="24" rx="6" fill="#312e81" opacity="0.85"/>
+    <text x="26" y="122" class="sans" font-size="11.5" fill="#e0e7ff">1. 预检代码结构与数据格式</text>
+
+    <rect x="16" y="136" width="172" height="24" rx="6" fill="#312e81" opacity="0.85"/>
+    <text x="26" y="152" class="sans" font-size="11.5" fill="#e0e7ff">2. 拆解并行切片与编写 Brief</text>
+  </g>
+
+  <!-- Arrows: Lead -> Workers -->
+  <path d="M 420 175 C 446 175, 446 146, 476 146" fill="none" stroke="#818cf8" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
+  <path d="M 420 215 C 446 215, 446 252, 476 252" fill="none" stroke="#818cf8" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
+
+  <!-- 3. Parallel Codex CLI Workers Container -->
+  <g transform="translate(464, 68)">
+    <rect width="302" height="248" rx="18" fill="#0c1926" fill-opacity="0.72" stroke="#22d3ee" stroke-width="1.4" stroke-dasharray="6 4"/>
+    <text x="18" y="25" class="sans" font-size="11" font-weight="700" letter-spacing="0.8" fill="#22d3ee">并行 OPENAI CODEX CLI 工蜂</text>
+
+    <!-- Worker A: Code Edits -->
+    <g transform="translate(16, 40)">
+      <rect width="270" height="88" rx="12" fill="url(#workerCard)" stroke="#0891b2" stroke-width="1.4"/>
+      <text x="14" y="24" class="sans" font-size="14" font-weight="700" fill="#ecfeff">代码修改</text>
+      <text x="256" y="24" text-anchor="end" class="sans" font-size="11" font-weight="600" fill="#67e8f9">独立 Git Worktree</text>
+      <rect x="14" y="36" width="242" height="24" rx="6" fill="#082f49" stroke="#155e75" stroke-width="1"/>
+      <text x="24" y="52" class="mono" font-size="11" fill="#a5f3fc">codex exec --worktree --json</text>
+      <text x="14" y="76" class="sans" font-size="11" fill="#94a3b8">多工蜂并行改同一仓库互不覆盖</text>
+    </g>
+
+    <!-- Worker B: Analysis & Scripts -->
+    <g transform="translate(16, 144)">
+      <rect width="270" height="88" rx="12" fill="url(#workerCard)" stroke="#0891b2" stroke-width="1.4"/>
+      <text x="14" y="24" class="sans" font-size="14" font-weight="700" fill="#ecfeff">分析与脚本</text>
+      <text x="256" y="24" text-anchor="end" class="sans" font-size="11" font-weight="600" fill="#67e8f9">独立 &lt;worker_dir&gt;</text>
+      <rect x="14" y="36" width="242" height="24" rx="6" fill="#082f49" stroke="#155e75" stroke-width="1"/>
+      <text x="24" y="52" class="mono" font-size="11" fill="#a5f3fc">codex exec --json --output-schema</text>
+      <text x="14" y="76" class="sans" font-size="11" fill="#94a3b8">源数据只读 · 杂乱日志不污染主对话</text>
+    </g>
+  </g>
+
+  <!-- Arrows: Workers -> Verify -->
+  <path d="M 750 152 C 782 152, 782 152, 816 152" fill="none" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrow-cyan)"/>
+  <path d="M 750 256 C 784 256, 784 182, 816 182" fill="none" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#arrow-cyan)"/>
+
+  <!-- 4A. Strict Lead Verification Card -->
+  <g transform="translate(822, 92)">
+    <rect width="222" height="128" rx="16" fill="url(#leadCard)" stroke="#a5b4fc" stroke-width="1.8"/>
+    <rect x="16" y="14" width="94" height="22" rx="11" fill="#4338ca"/>
+    <text x="63" y="29" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" letter-spacing="0.5" fill="#eef2ff">独立验收</text>
+    <text x="16" y="60" class="sans" font-size="16" font-weight="700" fill="#ffffff">Lead 严格把关</text>
+    <text x="16" y="82" class="sans" font-size="12" fill="#c7d2fe">核查真实代码 Diff 与单测</text>
+    <text x="16" y="100" class="sans" font-size="12" fill="#c7d2fe">对照源数据复算指标与口径</text>
+  </g>
+
+  <!-- Arrow: Verify -> Pass / Deliver -->
+  <path d="M 933 220 L 933 268" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+  <rect x="905" y="232" width="56" height="20" rx="10" fill="#065f46" stroke="#34d399" stroke-width="1"/>
+  <text x="933" y="246" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#d1fae5">通过</text>
+
+  <!-- 4B. Synthesize & Deliver Card -->
+  <g transform="translate(822, 274)">
+    <rect width="222" height="72" rx="14" fill="url(#passCard)" stroke="#34d399" stroke-width="1.6"/>
+    <text x="16" y="30" class="sans" font-size="15.5" font-weight="700" fill="#ecfdf5">汇总并交付结果</text>
+    <text x="16" y="52" class="sans" font-size="12" fill="#a7f3d0">合并已验证改动与决策结论</text>
+  </g>
+
+  <!-- Reject Hot-Rework Return Loop (exits left side of Verify Gate through open gutter, no card overlap) -->
+  <path d="M 822 204 L 802 204 C 792 204, 792 214, 792 224 L 792 368 C 792 383, 782 383, 770 383 L 628 383 C 615 383, 615 373, 615 360 L 615 322" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arrow-amber)"/>
+
+  <!-- Hot-Rework Callout Pill -->
+  <g transform="translate(442, 358)">
+    <rect width="340" height="50" rx="12" fill="#291d0e" stroke="#f59e0b" stroke-width="1.5"/>
+    <rect x="12" y="13" width="60" height="24" rx="12" fill="#78350f" stroke="#fbbf24" stroke-width="1"/>
+    <text x="42" y="29" text-anchor="middle" class="sans" font-size="10.5" font-weight="700" fill="#fef3c7">打回</text>
+    <text x="84" y="22" class="sans" font-size="12" font-weight="700" fill="#fde68a">原会话热返工（免冷启动）</text>
+    <text x="84" y="40" class="mono" font-size="11.2" fill="#fcd34d">codex exec resume &lt;thread_id&gt;</text>
+  </g>
+</svg>

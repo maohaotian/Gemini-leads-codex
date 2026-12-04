@@ -29,21 +29,9 @@ Most coding workflows force one model to do everything in a single crowded chat 
 
 ## How It Works
 
-```mermaid
-flowchart TD
-    goal["User Goal (natural language)"] --> lead["Antigravity Tech Lead (Gemini)<br/>Preflight, decompose & write briefs"]
-    subgraph workers["Parallel OpenAI Codex CLI Workers"]
-        code["Code Edits (Git Worktree)<br/>codex exec --worktree --json"]
-        data["Analysis & Scripts (Isolated #60;worker_dir#62;)<br/>codex exec --json"]
-    end
-    lead --> code
-    lead --> data
-    code --> gate{"Strict Lead Verification<br/>Inspect actual diffs, tests & data"}
-    data --> gate
-    gate -->|Pass| deliver["Synthesize & Deliver"]
-    gate -->|Reject| fix["Hot-Rework in Same Session<br/>codex exec resume #60;thread_id#62;"]
-    fix --> gate
-```
+<p align="center">
+  <img src="./assets/architecture.svg" alt="Gemini Leads Codex orchestration workflow" width="100%">
+</p>
 
 Every worker gets its own folder (`prompt.md`, `events.jsonl`, and `last_message.md` or schema-checked `summary.json`). Gemini never takes a worker's summary at face value:
 
@@ -165,7 +153,9 @@ gemini-leads-codex/
 │   └── gemini-leads-codex/
 │       └── SKILL.md                   # Cross-platform orchestration runbook (Bash + PowerShell)
 ├── assets/
-│   └── logo.svg                       # Gemini hub + 3 Codex workers vector icon
+│   ├── logo.svg                       # Gemini hub + 3 Codex workers vector icon
+│   ├── architecture.svg               # English workflow architecture diagram
+│   └── architecture-zh.svg            # Chinese workflow architecture diagram
 ├── README.md                          # English documentation
 ├── README.zh-CN.md                    # Simplified Chinese documentation
 └── LICENSE                            # MIT License

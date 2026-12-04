@@ -29,21 +29,9 @@
 
 ## 工作流一览
 
-```mermaid
-flowchart TD
-    goal["用户目标（自然语言）"] --> lead["Antigravity Tech Lead（Gemini）<br/>预检输入、拆解任务并编写 Brief"]
-    subgraph workers["并行运行的 OpenAI Codex CLI 工蜂"]
-        code["代码修改（独立 Git Worktree）<br/>codex exec --worktree --json"]
-        data["分析与脚本（独立 #60;worker_dir#62;）<br/>codex exec --json"]
-    end
-    lead --> code
-    lead --> data
-    code --> gate{"Lead 严格验收<br/>独立核查真实 Diff、测试与原始数据"}
-    data --> gate
-    gate -->|通过| deliver["汇总并交付结果"]
-    gate -->|打回| fix["原会话热返工<br/>codex exec resume #60;thread_id#62;"]
-    fix --> gate
-```
+<p align="center">
+  <img src="./assets/architecture-zh.svg" alt="Gemini Leads Codex 编排工作流架构图" width="100%">
+</p>
 
 每个工蜂都拥有独立目录，保存 `prompt.md`（任务单）、`events.jsonl`（JSONL 事件流）和 `last_message.md`（或经 Schema 校验的 `summary.json`）。Gemini 绝不轻信工蜂口头汇报：
 
@@ -165,7 +153,9 @@ gemini-leads-codex/
 │   └── gemini-leads-codex/
 │       └── SKILL.md                   # 跨平台编排手册（Bash + PowerShell）
 ├── assets/
-│   └── logo.svg                       # Gemini 主节点 + 3 个 Codex 工蜂矢量图标
+│   ├── logo.svg                       # Gemini 主节点 + 3 个 Codex 工蜂矢量图标
+│   ├── architecture.svg               # 英文工作流架构图
+│   └── architecture-zh.svg            # 中文工作流架构图
 ├── README.md                          # 英文文档
 ├── README.zh-CN.md                    # 简体中文文档
 └── LICENSE                            # MIT 许可证

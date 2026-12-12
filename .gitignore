@@ -3,3 +3,6 @@
 Thumbs.db
 *.log
 events*.jsonl
+
+__pycache__/
+*.pyc

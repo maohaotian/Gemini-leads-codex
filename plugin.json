@@ -1,8 +1,8 @@
 {
   "name": "gemini-leads-codex",
   "displayName": "Gemini Leads Codex",
-  "version": "1.2.0",
-  "description": "Gemini (Antigravity) leads, decomposes tasks, and verifies results. Parallel OpenAI Codex CLI workers write code and execute tasks. Toggle delegation on or off with one click, without restarting.",
+  "version": "2.0.0",
+  "description": "Gemini (Antigravity) leads, decomposes tasks, and verifies results. Built-in zero-dependency MCP server drives persistent OpenAI Codex app-server workers in parallel with worktree isolation, mid-turn steering, and one-click live toggle.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Add a dry-run mode to the importer and test that it leaves the destination empty.",

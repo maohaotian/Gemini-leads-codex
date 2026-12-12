@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "gemini-leads-codex": {
+      "command": "python",
+      "args": [
+        "${PLUGIN_ROOT}/server/codex_mcp_server.py"
+      ],
+      "env": {
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONUTF8": "1"
+      }
+    }
+  }
+}

@@ -64,7 +64,7 @@ def fake_app():
         if method == "initialize":
             assert request == {
                 "jsonrpc": "2.0", "id": 1, "method": "initialize",
-                "params": {"clientInfo": {"name": "gemini-leads-codex", "version": "2.0.0"}},
+                "params": {"clientInfo": {"name": mcp.NAME, "version": mcp.VERSION}},
             }
             send(mcp.rpc_result(request_id, {}))
         elif method == "initialized":
@@ -610,7 +610,7 @@ class MCPProtocolTests(unittest.TestCase):
         self.addCleanup(peer.close)
         self.assertEqual(peer.initialize(), {
             "protocolVersion": "2025-06-18", "capabilities": {"tools": {}},
-            "serverInfo": {"name": "gemini-leads-codex", "version": "2.0.0"},
+            "serverInfo": {"name": mcp.NAME, "version": mcp.VERSION},
         })
         tools = peer.result(peer.send("tools/list"))["result"]["tools"]
         self.assertEqual(len(tools), 8)

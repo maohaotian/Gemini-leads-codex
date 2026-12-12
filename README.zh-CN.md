@@ -82,8 +82,10 @@ codex login
 ### 方式 A · Antigravity CLI 安装（推荐）
 
 ```sh
-agy plugins install https://github.com/maohaotian/Gemini-leads-codex
+agy plugin install https://github.com/maohaotian/Gemini-leads-codex
 ```
+
+*（说明：为符合 Antigravity Marketplace 官方命名规范，`plugin.json` 中的包名为 `lead-codex`、展示名为 **Lead Codex**，并直接指向本开源仓库。）*
 
 ### 方式 B · 手动全局安装
 
@@ -110,6 +112,23 @@ git clone "https://github.com/maohaotian/Gemini-leads-codex.git" .agents/plugins
 ```
 
 *（macOS / Linux 提示：若系统只有 `python3` 而没有 `python` 命令，把 `mcp_config.json` 里的 `"command": "python"` 改成 `"python3"` 即可。）*
+
+## 升级方式
+
+- **通过 Antigravity CLI 安装的用户**：
+  ```sh
+  agy plugin install https://github.com/maohaotian/Gemini-leads-codex
+  ```
+- **通过手动 `git clone` 全局安装的用户**：
+  ```sh
+  git -C ~/.gemini/config/plugins/gemini-leads-codex pull --ff-only
+  ```
+- **仅工作区安装的用户**：
+  ```sh
+  git -C .agents/plugins/gemini-leads-codex pull --ff-only
+  ```
+
+> 建议在 GitHub 点击 **Watch → Custom → Releases** 订阅本仓库发版通知；本地更新代码后 Antigravity 会自动生效，且保留你原有的插件开关状态。
 
 ## 一键开关热切换
 
@@ -155,14 +174,14 @@ git clone "https://github.com/maohaotian/Gemini-leads-codex.git" .agents/plugins
 
   如常做跨多天的中大型项目，可按需单独安装 Conductor：
   ```sh
-  agy plugins install https://github.com/gemini-cli-extensions/conductor
+  agy plugin install https://github.com/gemini-cli-extensions/conductor
   ```
 
 ## 仓库结构
 
 ```text
 gemini-leads-codex/
-├── plugin.json                        # Antigravity 插件清单（v2.0.0）
+├── plugin.json                        # Antigravity 插件清单（lead-codex · v2.0.1）
 ├── mcp_config.json                    # 内置 stdio MCP 服务配置
 ├── server/
 │   └── codex_mcp_server.py            # 零依赖 Python 3 本地 MCP 桥接服务
@@ -171,7 +190,7 @@ gemini-leads-codex/
 ├── rules/
 │   └── AGENTS.md                      # 常驻 Tech Lead 委派与验收规则
 ├── skills/
-│   └── gemini-leads-codex/
+│   └── lead-codex/
 │       └── SKILL.md                   # v2.0 MCP 编排手册
 ├── assets/
 │   ├── logo.svg                       # Gemini 主节点 + 3 个 Codex 工蜂矢量图标

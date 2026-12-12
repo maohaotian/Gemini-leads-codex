@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "gemini-leads-codex": {
+    "codex": {
       "command": "python",
       "args": [
         "${PLUGIN_ROOT}/server/codex_mcp_server.py"

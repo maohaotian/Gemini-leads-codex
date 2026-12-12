@@ -82,8 +82,10 @@ codex login
 ### Option A · Antigravity CLI (Recommended)
 
 ```sh
-agy plugins install https://github.com/maohaotian/Gemini-leads-codex
+agy plugin install https://github.com/maohaotian/Gemini-leads-codex
 ```
+
+*(Note: The plugin package ID in `plugin.json` is `lead-codex` — display name **Lead Codex** — to comply with Antigravity Marketplace naming guidelines while linking directly to this repository.)*
 
 ### Option B · Manual Global Install
 
@@ -110,6 +112,23 @@ git clone "https://github.com/maohaotian/Gemini-leads-codex.git" .agents/plugins
 ```
 
 *(Note for macOS / Linux users: if your machine only provides `python3` without a `python` symlink, update `"command": "python"` in `mcp_config.json` to `"python3"`.)*
+
+## Updating
+
+- **Antigravity CLI install:**
+  ```sh
+  agy plugin install https://github.com/maohaotian/Gemini-leads-codex
+  ```
+- **Manual `git clone` install (global):**
+  ```sh
+  git -C ~/.gemini/config/plugins/gemini-leads-codex pull --ff-only
+  ```
+- **Workspace install:**
+  ```sh
+  git -C .agents/plugins/gemini-leads-codex pull --ff-only
+  ```
+
+> Watch this repository on GitHub (or subscribe to Releases) to get notified whenever a new version ships. Antigravity picks up updated files automatically without needing to reconfigure your toggle state.
 
 ## One-Click Live Toggle
 
@@ -155,14 +174,14 @@ When the plugin is enabled, **you never need to micromanage workers, worktrees, 
 
   Install Conductor separately if you want both:
   ```sh
-  agy plugins install https://github.com/gemini-cli-extensions/conductor
+  agy plugin install https://github.com/gemini-cli-extensions/conductor
   ```
 
 ## Repository Structure
 
 ```text
 gemini-leads-codex/
-├── plugin.json                        # Antigravity plugin manifest (v2.0.0)
+├── plugin.json                        # Antigravity plugin manifest (lead-codex · v2.0.1)
 ├── mcp_config.json                    # Bundled stdio MCP server configuration
 ├── server/
 │   └── codex_mcp_server.py            # Zero-dependency Python 3 MCP bridge to codex app-server
@@ -171,7 +190,7 @@ gemini-leads-codex/
 ├── rules/
 │   └── AGENTS.md                      # Always-on Tech Lead & delegation rules
 ├── skills/
-│   └── gemini-leads-codex/
+│   └── lead-codex/
 │       └── SKILL.md                   # v2.0 MCP orchestration runbook
 ├── assets/
 │   ├── logo.svg                       # Gemini hub + 3 Codex workers vector icon

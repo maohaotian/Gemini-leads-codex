@@ -18,8 +18,8 @@ import uuid
 from dataclasses import dataclass, field
 
 
-NAME = "gemini-leads-codex"
-VERSION = "2.0.0"
+NAME = "lead-codex"
+VERSION = "2.0.1"
 GIT_TIMEOUT = 30
 
 

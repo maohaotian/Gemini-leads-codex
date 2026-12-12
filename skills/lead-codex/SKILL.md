@@ -1,5 +1,5 @@
 ---
-name: gemini-leads-codex
+name: lead-codex
 description: >-
   Coordinate parallel OpenAI Codex workers through the bundled codex app-server
   MCP tools (`codex_start_worker`, `codex_resume_worker`, `codex_steer_worker`,
@@ -8,9 +8,9 @@ description: >-
   analysis can be delegated.
 ---
 
-# Gemini Leads Codex orchestration (v2.0 · `codex app-server` MCP)
+# Lead Codex orchestration (v2.0 · `codex app-server` MCP)
 
-All Codex delegation uses the bundled zero-dependency `gemini-leads-codex` MCP server, which manages a persistent local `codex app-server` connection, saved worker aliases, and Git worktrees. You do **not** need to hand-craft `codex exec` shell pipelines.
+All Codex delegation uses the bundled zero-dependency `codex` MCP server, which manages a persistent local `codex app-server` connection, saved worker aliases, and Git worktrees. You do **not** need to hand-craft `codex exec` shell pipelines.
 
 ## 1. Tool Reference
 

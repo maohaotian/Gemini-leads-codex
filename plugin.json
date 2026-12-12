@@ -1,8 +1,9 @@
 {
-  "name": "gemini-leads-codex",
-  "displayName": "Gemini Leads Codex",
-  "version": "2.0.0",
-  "description": "Gemini (Antigravity) leads, decomposes tasks, and verifies results. Built-in zero-dependency MCP server drives persistent OpenAI Codex app-server workers in parallel with worktree isolation, mid-turn steering, and one-click live toggle.",
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "lead-codex",
+  "displayName": "Lead Codex",
+  "version": "2.0.1",
+  "description": "Orchestrate parallel local OpenAI Codex app-server workers via a zero-dependency MCP server with Git worktree isolation, mid-turn steering, and review.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Add a dry-run mode to the importer and test that it leaves the destination empty.",
@@ -13,6 +14,14 @@
     "name": "maohaotian",
     "url": "https://github.com/maohaotian"
   },
+  "homepage": "https://github.com/maohaotian/Gemini-leads-codex#readme",
   "repository": "https://github.com/maohaotian/Gemini-leads-codex",
-  "homepage": "https://github.com/maohaotian/Gemini-leads-codex#readme"
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "orchestrator",
+    "mcp",
+    "worktree",
+    "parallel-workers"
+  ]
 }

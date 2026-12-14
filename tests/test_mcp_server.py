@@ -501,6 +501,36 @@ class WorkerTests(unittest.TestCase):
                                    "messages": [{"role": "user", "text": "Second"},
                                                 {"role": "assistant", "text": "Final"}]}])
 
+    def test_list_threads_trims_huge_previews_and_prioritizes_aliases(self):
+        self.aliases.update(lambda entries: entries.update({
+            "exp-main": {"thread_id": "t-aliased", "cwd": str(self.root)},
+        }))
+        huge_preview = "Paper text   " + ("lorem ipsum " * 10000)
+        raw_threads = [
+            {
+                "id": "t-huge", "cwd": "/zotero", "preview": huge_preview,
+                "status": {"type": "notLoaded"}, "model": "gpt-test", "updatedAt": 200,
+                "extra": {"blob": "x" * 5000}, "turns": [{"id": "huge"}], "gitInfo": {"sha": "abc"},
+            },
+            {
+                "id": "t-aliased", "cwd": str(self.root), "preview": "Short\n  task\tprompt",
+                "status": {"type": "idle"}, "model": "gpt-test", "forkedFromId": "t-parent", "updatedAt": 100,
+            },
+        ]
+        with patch.object(self.client, "request", return_value={"data": raw_threads, "nextCursor": "c2"}):
+            result = self.workers.list_threads(limit=20)
+        threads = result["threads"]
+        self.assertEqual([t["id"] for t in threads], ["t-aliased", "t-huge"])
+        self.assertEqual(threads[0]["alias"], "exp-main")
+        self.assertEqual(threads[0]["preview"], "Short task prompt")
+        self.assertEqual(threads[0]["forked_from"], "t-parent")
+        self.assertIsNone(threads[1]["alias"])
+        self.assertLessEqual(len(threads[1]["preview"]), mcp.LIST_PREVIEW_LIMIT)
+        self.assertTrue(threads[1]["preview"].endswith("..."))
+        for noisy in ("extra", "turns", "gitInfo"):
+            self.assertNotIn(noisy, threads[1])
+        self.assertLess(len(json.dumps(result)), 2000)
+
     def test_steer_cancel_wait_and_ignore_stale_notifications(self):
         self.client.finish_before_response = False
         started = self.workers.start_worker("Hold", cwd=str(self.root), alias="held")

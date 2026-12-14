@@ -19,8 +19,9 @@ from dataclasses import dataclass, field
 
 
 NAME = "lead-codex"
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 GIT_TIMEOUT = 30
+LIST_PREVIEW_LIMIT = 200
 
 
 class WorkerError(Exception):
@@ -641,6 +642,34 @@ class WorkerService:
                     worker.last_error = "Codex app-server disconnected during the turn."
                     worker.finish("failed")
 
+    @staticmethod
+    def _summarize_thread(thread, alias, running):
+        raw_preview = thread.get("preview")
+        if isinstance(raw_preview, str):
+            compact = " ".join(raw_preview.split())
+            if len(compact) > LIST_PREVIEW_LIMIT:
+                preview = compact[:LIST_PREVIEW_LIMIT - 3].rstrip() + "..."
+            else:
+                preview = compact
+        else:
+            preview = None
+        status = thread.get("status")
+        if isinstance(status, dict):
+            status = status.get("type")
+        return {
+            "id": thread["id"],
+            "alias": alias,
+            "running": running,
+            "cwd": thread.get("cwd"),
+            "name": thread.get("name"),
+            "preview": preview,
+            "status": status,
+            "model": thread.get("model"),
+            "forked_from": thread.get("forkedFromId"),
+            "updated_at": thread.get("updatedAt"),
+            "created_at": thread.get("createdAt"),
+        }
+
     def list_threads(self, cwd=None, search_term=None, limit=20):
         if cwd is not None:
             cwd = directory(cwd)
@@ -651,7 +680,8 @@ class WorkerService:
             for thread in result["data"]:
                 worker = self.workers.get(thread["id"])
                 running = worker.status == "running" if worker else thread.get("status", {}).get("type") == "active"
-                threads.append(dict(thread, alias=aliases.get(thread["id"]), running=running))
+                threads.append(self._summarize_thread(thread, aliases.get(thread["id"]), running))
+        threads.sort(key=lambda item: item["alias"] is None)
         return {"threads": threads, "next_cursor": result.get("nextCursor")}
 
     def _fail_pending_run(self, worker, run, error):

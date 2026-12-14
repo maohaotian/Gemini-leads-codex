@@ -5,7 +5,7 @@
   <p>
     <img src="https://img.shields.io/badge/Lead-Gemini%20(Antigravity)-5145a5" alt="Lead: Gemini (Antigravity)">
     <img src="https://img.shields.io/badge/Workers-Codex%20app--server%20MCP-087e80" alt="Workers: Codex app-server MCP">
-    <img src="https://img.shields.io/badge/Version-2.0.0-2563eb" alt="版本 2.0.0">
+    <img src="https://img.shields.io/badge/Version-2.1.0-2563eb" alt="版本 2.1.0">
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-238636" alt="MIT 许可证"></a>
     <img src="https://img.shields.io/badge/OS-Windows%20%2F%20macOS%20%2F%20Linux-475569" alt="Windows / macOS / Linux">
   </p>
@@ -38,25 +38,27 @@ Gemini 绝不轻信工蜂口头汇报：
 - **改代码任务**：实际检查每个托管 Worktree 里的 `git diff`、`git status` 和真实测试结果，验收合并后再调用 `codex_cleanup_worktree` 清理工作树。
 - **数据分析任务**：对照原始数据复算样本量、分母、单位与公式，防止漏行、NaN 或指标方向写反。
 
-## v2.0 核心特性
+## v2.1 核心特性
 
 | 特性 | 解决什么问题 |
 | :--- | :--- |
-| **原生 `codex app-server` MCP（8 个工具）** | 零依赖 Python 3 标准库 MCP 服务（`server/codex_mcp_server.py`）直连常驻 `codex app-server` JSON-RPC 2.0，无需拼复杂 Shell 命令，免去 `codex exec` 反复冷启动。 |
+| **原生 `codex app-server` MCP（9 个工具）** | 零依赖 Python 3 标准库 MCP 服务（`server/codex_mcp_server.py`）直连常驻 `codex app-server` JSON-RPC 2.0，无需拼复杂 Shell 命令，免去 `codex exec` 反复冷启动。 |
+| **缓存友好的 `resume` + 并行 `fork`** | 同项目串行推进优先 `codex_resume_worker`（支持切子目录 `cwd`）持续命中 Codex 持久前缀缓存；需要同项目并行多线时用 `codex_fork_worker`（`thread/fork`）从热线程分叉，并行子线直接继承父上下文与缓存，告别反复冷启动。 |
 | **运行中插话纠偏 & 优雅中断** | 工蜂干到一半发现需求变化或跑偏，直接用 `codex_steer_worker`（`turn/steer`）中途插话调整方向，无需杀死重来；也可以用 `codex_cancel_worker`（`turn/interrupt`）优雅中断。 |
-| **命名工蜂池 & 检索全机历史对话** | 给工蜂起易记的别名（如 `alias="cli-parser"`），用 `codex_list_threads` / `codex_read_thread` 查阅本机所有历史 Codex 对话，随时按别名 `codex_resume_worker` 热返工或做同模块连续迭代。 |
-| **托管 Git Worktree 并行隔离** | `codex_start_worker(worktree=true)` 自动在 `<repo>/.codex-tasks/worktrees/` 建独立工作树（自动写 `.git/info/exclude` 保持 `git status` 洁净），验收后 `codex_cleanup_worktree` 一键清理。 |
+| **工作流级命名池 & 检索全机历史对话** | 给工蜂起工作流级长期别名（如 `alias="exp-main"`、`alias="backend"`），用 `codex_list_threads` / `codex_read_thread` 查阅本机所有历史 Codex 对话，随时按别名续聊或分叉。 |
+| **托管 Git Worktree 并行隔离** | `codex_start_worker(worktree=true)` 和 `codex_fork_worker(worktree=true)` 自动在 `<repo>/.codex-tasks/worktrees/` 建独立工作树（自动写 `.git/info/exclude` 保持 `git status` 洁净），验收后 `codex_cleanup_worktree` 一键清理。 |
 | **硬约束 JSON 输出 & 按任务调推理深度** | 通过 `output_schema` 强制结构化 JSON 返回，通过 `effort`（`low` / `medium` / `high` / `xhigh` / `max`）按任务难度灵活调档。 |
 | **代码级内置 Windows 沙箱防坑** | 自动定位原生 `codex.exe` 绕开 `.cmd` 管道问题、彻底杜绝 `git` 继承 `stdin` 死锁、规避 `mkdtemp()` 剥离用户 ACL 的权限坑、拦截大目录 `writable_roots` 防止 `icacls` 卡死、自动释放 Windows 目录句柄完成 Worktree 清理。 |
 | **一键热切换开关** | 在 Antigravity Customizations 一键开/关，Antigravity 自动启停内置 MCP 服务，全程无需重启。 |
 
-### 插件内置的 8 个 MCP 工具
+### 插件内置的 9 个 MCP 工具
 
 | 工具 | 作用 |
 | :--- | :--- |
 | `codex_list_threads` | 列出/搜索本机所有历史 Codex 对话，附带保存的别名与实时运行状态。 |
-| `codex_start_worker` | 启动新工蜂线程（`wait=false` 并行扇出，支持 `worktree=true`、`alias`、`effort`、`output_schema`）。 |
-| `codex_resume_worker` | 按 `alias` 或 `thread_id` 续聊原工蜂，用于验收打回热返工或同模块连续迭代。 |
+| `codex_start_worker` | 启动全新干净工蜂线程（适合新项目或独立盲审；支持 `worktree=true`、`alias`、`effort`、`output_schema`）。 |
+| `codex_resume_worker` | 按 `alias` 或 `thread_id` 续聊原工蜂（持续命中前缀缓存，支持传新 `cwd` 切子目录）。 |
+| `codex_fork_worker` | 从热工蜂（`source_alias` / `source_thread_id`）分叉出独立并行线程，继承父上下文与前缀缓存（`thread/fork`，支持 `worktree=true` / `create_cwd=true`）。 |
 | `codex_steer_worker` | 向正在运行中的工蜂中途注入纠偏指令（`turn/steer`）。 |
 | `codex_worker_status` | 查看或批量等待（`wait_for_completion=true`）单个、多个或全部工蜂状态，并附带 Worktree 的 `git_status`。 |
 | `codex_cancel_worker` | 优雅中断正在运行的轮次（`turn/interrupt`）。 |
@@ -181,17 +183,17 @@ git clone "https://github.com/maohaotian/Gemini-leads-codex.git" .agents/plugins
 
 ```text
 gemini-leads-codex/
-├── plugin.json                        # Antigravity 插件清单（lead-codex · v2.0.1）
+├── plugin.json                        # Antigravity 插件清单（lead-codex · v2.1.0）
 ├── mcp_config.json                    # 内置 stdio MCP 服务配置
 ├── server/
 │   └── codex_mcp_server.py            # 零依赖 Python 3 本地 MCP 桥接服务
 ├── tests/
-│   └── test_mcp_server.py             # 20 项单元测试 + 可选 --live 端到端实测
+│   └── test_mcp_server.py             # 26 项单元测试 + 可选 --live 端到端实测
 ├── rules/
 │   └── AGENTS.md                      # 常驻 Tech Lead 委派与验收规则
 ├── skills/
 │   └── lead-codex/
-│       └── SKILL.md                   # v2.0 MCP 编排手册
+│       └── SKILL.md                   # v2.1 MCP 编排手册
 ├── assets/
 │   ├── logo.svg                       # Gemini 主节点 + 3 个 Codex 工蜂矢量图标
 │   ├── architecture.svg               # 英文工作流架构图

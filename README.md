@@ -5,7 +5,7 @@
   <p>
     <img src="https://img.shields.io/badge/Lead-Gemini%20(Antigravity)-5145a5" alt="Lead: Gemini (Antigravity)">
     <img src="https://img.shields.io/badge/Workers-Codex%20app--server%20MCP-087e80" alt="Workers: Codex app-server MCP">
-    <img src="https://img.shields.io/badge/Version-2.0.0-2563eb" alt="Version 2.0.0">
+    <img src="https://img.shields.io/badge/Version-2.1.0-2563eb" alt="Version 2.1.0">
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-238636" alt="MIT License"></a>
     <img src="https://img.shields.io/badge/OS-Windows%20%2F%20macOS%20%2F%20Linux-475569" alt="Windows / macOS / Linux">
   </p>
@@ -38,14 +38,15 @@ Gemini never takes a worker's summary at face value:
 - **For code edits**, Gemini inspects `git diff` and `git status` inside each worker's managed Git worktree, verifies tests ran and passed, integrates accepted edits, and calls `codex_cleanup_worktree`.
 - **For data & benchmarks**, Gemini reconciles counts, totals, units, and formulas directly against the source files.
 
-## Key Features (v2.0)
+## Key Features (v2.1)
 
 | Feature | What It Gives You |
 | :--- | :--- |
-| **Native `codex app-server` MCP (`8 tools`)** | Zero-dependency Python 3 stdlib MCP server (`server/codex_mcp_server.py`) talking JSON-RPC 2.0 directly to persistent `codex app-server` — no fragile shell-quoting or `codex exec` cold-start overhead. |
+| **Native `codex app-server` MCP (`9 tools`)** | Zero-dependency Python 3 stdlib MCP server (`server/codex_mcp_server.py`) talking JSON-RPC 2.0 directly to persistent `codex app-server` — no fragile shell-quoting or `codex exec` cold-start overhead. |
+| **Cache-preserving `resume` + `fork`** | Keep durable workstream threads warm via `codex_resume_worker` (even across subdirectories) to maximize Codex prompt cache hits, and fan out parallel work via `codex_fork_worker` (`thread/fork`) so parallel branches inherit parent context and cache instead of cold-starting. |
 | **Mid-flight steering & graceful cancel** | Course-correct a running worker mid-turn via `codex_steer_worker` (`turn/steer`) without restarting, or stop it cleanly via `codex_cancel_worker` (`turn/interrupt`). |
-| **Named worker aliases & full history** | Give workers friendly aliases (`alias="cli-parser"`), browse all local Codex threads (`codex_list_threads` + `codex_read_thread`), and resume any thread by alias (`codex_resume_worker`) for hot-rework or iterative follow-ups. |
-| **Managed Git worktree isolation** | `codex_start_worker(worktree=true)` creates isolated worktrees under `<repo>/.codex-tasks/worktrees/` (auto-excluded via `.git/info/exclude`) and cleans them up with `codex_cleanup_worktree`. |
+| **Named worker aliases & full history** | Give workers durable workstream aliases (`alias="exp-main"`, `alias="backend"`), browse all local Codex threads (`codex_list_threads` + `codex_read_thread`), and resume or fork any thread by alias. |
+| **Managed Git worktree isolation** | `codex_start_worker(worktree=true)` and `codex_fork_worker(worktree=true)` create isolated worktrees under `<repo>/.codex-tasks/worktrees/` (auto-excluded via `.git/info/exclude`) and clean them up with `codex_cleanup_worktree`. |
 | **Strict JSON outputs & per-task effort** | Enforce machine-readable JSON via `output_schema` and tune reasoning depth per slice via `effort` (`low` / `medium` / `high` / `xhigh` / `max`). |
 | **Hardcoded Windows guardrails** | Auto-selects native `codex.exe` (skipping `.cmd` shims), prevents `git` stdin pipe deadlocks, avoids `mkdtemp()` ACL stripping, guards against huge `writable_roots` `icacls` stalls, and releases handles cleanly on worktree removal. |
 | **One-click live toggle** | Enable or disable the plugin anytime in Antigravity Customizations — Antigravity automatically starts and stops the bundled MCP server with zero restart. |
@@ -55,8 +56,9 @@ Gemini never takes a worker's summary at face value:
 | Tool | Purpose |
 | :--- | :--- |
 | `codex_list_threads` | List/search all local Codex threads with saved aliases and live running state. |
-| `codex_start_worker` | Start a new worker thread (`wait=false` for parallel fan-out, optional `worktree=true`, `alias`, `effort`, `output_schema`). |
-| `codex_resume_worker` | Resume an existing thread by `alias` or `thread_id` for hot-rework or same-module follow-ups. |
+| `codex_start_worker` | Start a fresh worker thread for a new unrelated project or independent blind audit (`wait=false`, optional `worktree=true`, `alias`, `effort`, `output_schema`). |
+| `codex_resume_worker` | Continue an existing warm thread by `alias` or `thread_id` (reuses prompt cache; supports optional `cwd` switch). |
+| `codex_fork_worker` | Fork an existing warm thread (`source_alias` / `source_thread_id`) into an independent parallel thread inheriting parent context and prompt cache (`thread/fork`, optional `worktree=true` / `create_cwd=true`). |
 | `codex_steer_worker` | Inject mid-flight instructions into an active running turn (`turn/steer`). |
 | `codex_worker_status` | Inspect or await (`wait_for_completion=true`) one, several, or all tracked workers, including worktree `git_status`. |
 | `codex_cancel_worker` | Cooperatively interrupt a running turn (`turn/interrupt`). |
@@ -181,17 +183,17 @@ When the plugin is enabled, **you never need to micromanage workers, worktrees, 
 
 ```text
 gemini-leads-codex/
-├── plugin.json                        # Antigravity plugin manifest (lead-codex · v2.0.1)
+├── plugin.json                        # Antigravity plugin manifest (lead-codex · v2.1.0)
 ├── mcp_config.json                    # Bundled stdio MCP server configuration
 ├── server/
 │   └── codex_mcp_server.py            # Zero-dependency Python 3 MCP bridge to codex app-server
 ├── tests/
-│   └── test_mcp_server.py             # 20 unit tests + opt-in --live E2E suite
+│   └── test_mcp_server.py             # 26 unit tests + opt-in --live E2E suite
 ├── rules/
 │   └── AGENTS.md                      # Always-on Tech Lead & delegation rules
 ├── skills/
 │   └── lead-codex/
-│       └── SKILL.md                   # v2.0 MCP orchestration runbook
+│       └── SKILL.md                   # v2.1 MCP orchestration runbook
 ├── assets/
 │   ├── logo.svg                       # Gemini hub + 3 Codex workers vector icon
 │   ├── architecture.svg               # English workflow architecture diagram

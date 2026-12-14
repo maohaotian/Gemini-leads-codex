@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "lead-codex",
   "displayName": "Lead Codex",
-  "version": "2.0.1",
-  "description": "Orchestrate parallel local OpenAI Codex app-server workers via a zero-dependency MCP server with Git worktree isolation, mid-turn steering, and review.",
+  "version": "2.1.0",
+  "description": "Orchestrate parallel local OpenAI Codex app-server workers via a zero-dependency MCP server with Git worktree isolation, cache-preserving fork/resume, and steer.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Add a dry-run mode to the importer and test that it leaves the destination empty.",

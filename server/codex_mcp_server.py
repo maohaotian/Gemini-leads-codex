@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 
 
 NAME = "lead-codex"
-VERSION = "2.0.1"
+VERSION = "2.1.0"
 GIT_TIMEOUT = 30
 
 
@@ -684,10 +684,27 @@ class WorkerService:
     def start_worker(self, prompt, cwd=None, alias=None, worktree=False, create_cwd=False,
                      sandbox="workspace-write", writable_roots=None, effort=None, model=None,
                      output_schema=None, wait=False, timeout_seconds=300):
+        return self._launch_worker(None, prompt, cwd, alias, worktree, create_cwd, sandbox,
+                                   writable_roots, effort, model, output_schema, wait, timeout_seconds)
+
+    def fork_worker(self, prompt, source_thread_id=None, source_alias=None, alias=None, cwd=None,
+                    worktree=False, create_cwd=False, sandbox=None, writable_roots=None,
+                    effort=None, model=None, output_schema=None, wait=False, timeout_seconds=300):
+        if (source_thread_id is None) == (source_alias is None):
+            raise WorkerError("Provide exactly one of source_thread_id or source_alias.")
+        with self._mutations:
+            source = self._worker(source_thread_id, source_alias)
+        result = self._launch_worker(source, prompt, cwd, alias, worktree, create_cwd, sandbox,
+                                     writable_roots, effort, model, output_schema, wait, timeout_seconds)
+        result["forked_from"] = source.thread_id
+        return result
+
+    def _launch_worker(self, source, prompt, cwd, alias, worktree, create_cwd, sandbox,
+                       writable_roots, effort, model, output_schema, wait, timeout_seconds):
         deadline = time.monotonic() + timeout_seconds
         if alias is not None and (not alias.strip() or alias != alias.strip()):
             raise WorkerError("Provide an alias without leading or trailing whitespace.")
-        policy = sandbox_policy(sandbox, writable_roots)
+        policy = sandbox_policy(sandbox or "workspace-write", writable_roots) if writable_roots is not None else None
         if alias is not None:
             with self._state:
                 if alias in self._reserved_aliases or alias in self.aliases.read():
@@ -696,17 +713,32 @@ class WorkerService:
         path = branch = None
         run = None
         try:
-            actual_cwd = directory(cwd, create_cwd and not worktree)
             if worktree:
-                path, branch = self.worktrees.create(actual_cwd, alias)
+                if cwd is None and source is not None:
+                    cwd = source.cwd
+                    if not cwd:
+                        raise WorkerError("Provide cwd when forking a worktree from a thread without a recorded cwd.")
+                path, branch = self.worktrees.create(directory(cwd), alias)
                 actual_cwd = path
                 with self._state:
                     self._starting_worktrees.add(Path(path))
-            result = self.client.request("thread/start", present(
+            elif source is not None and cwd is None and not create_cwd:
+                actual_cwd = source.cwd
+            else:
+                actual_cwd = directory(cwd, create_cwd)
+            params = present(
                 cwd=actual_cwd, sandbox=sandbox, approvalPolicy="never", model=model,
                 ephemeral=False,
-            ))
-            worker = Worker(result["thread"]["id"], actual_cwd, path, branch, alias)
+            )
+            if source is None:
+                thread = self.client.request("thread/start", params)["thread"]
+            else:
+                params.update(threadId=source.thread_id, excludeTurns=True)
+                thread = self.client.request("thread/fork", params)["thread"]
+                if thread["id"] == source.thread_id:
+                    raise WorkerError("Codex returned the source thread ID instead of a new fork.")
+                actual_cwd = thread.get("cwd") or actual_cwd
+            worker = Worker(thread["id"], actual_cwd, path, branch, alias)
             # Publish the alias and its running worker together before allowing a resume.
             with self._mutations:
                 self._save(worker, new=True)
@@ -929,12 +961,21 @@ TOOLS = [
         "cwd": STRING, "search_term": schema("string"),
         "limit": schema("integer", minimum=1, maximum=4294967295, default=20),
     }),
-    tool("start_worker", "Start a Codex thread and turn, optionally in an isolated Git worktree.", {
+    tool("start_worker", "Start a fresh thread for a new project, topic, or independent blind review. "
+         "Prefer codex_resume_worker for sequential follow-ups and codex_fork_worker for parallel "
+         "branches sharing context and prompt cache.", {
         **TURN_OPTIONS, "cwd": STRING, "alias": STRING, "worktree": FLAG, "create_cwd": FLAG,
         "sandbox": dict(SANDBOX, default="workspace-write"), "writable_roots": STRINGS,
     }, ("prompt",)),
-    tool("resume_worker", "Resume a thread by ID or alias and start another turn.", {
+    tool("resume_worker", "Continue a warm thread by ID or alias, reusing its prompt cache. "
+         "Optionally switch cwd.", {
         **TURN_OPTIONS, **SELECTOR, "cwd": STRING, "sandbox": SANDBOX,
+    }, ("prompt",)),
+    tool("fork_worker", "Fork a warm thread by source_thread_id or source_alias into an independent "
+         "thread for parallel work, inheriting context and prompt cache. Optionally isolate it in "
+         "a Git worktree or directory.", {
+        **TURN_OPTIONS, "source_thread_id": STRING, "source_alias": STRING, "alias": STRING,
+        "cwd": STRING, "worktree": FLAG, "create_cwd": FLAG, "sandbox": SANDBOX, "writable_roots": STRINGS,
     }, ("prompt",)),
     tool("steer_worker", "Send a prompt to a worker's active turn.", {**SELECTOR, "prompt": STRING}, ("prompt",)),
     tool("worker_status", "Inspect one, several, or all tracked workers and optionally await completion.", {

@@ -24,6 +24,7 @@ import codex_mcp_server as mcp
 
 
 TOOL_NAMES = {
+    "codex_fork_worker",
     "codex_list_threads", "codex_start_worker", "codex_resume_worker", "codex_steer_worker",
     "codex_worker_status", "codex_cancel_worker", "codex_read_thread", "codex_cleanup_worktree",
 }
@@ -216,12 +217,18 @@ class ProtocolClient:
         self.calls.append((method, params))
         if method == "thread/list":
             return {"data": [{"id": "thread-1", "status": {"type": "idle"}}], "nextCursor": None}
+        if method == "thread/fork":
+            return {"thread": {"id": uuid.uuid4().hex, "cwd": params.get("cwd", self.cwd)}}
         if method in {"thread/start", "thread/resume"}:
             self.cwd = params.get("cwd", self.cwd)
             return {"thread": {"id": "thread-1", "cwd": self.cwd}}
         if method == "thread/read":
             return {"thread": {"id": "thread-1", "cwd": self.cwd, "turns": self.history}}
         if method == "turn/start":
+            if params["threadId"] != "thread-1":
+                turn = {"id": uuid.uuid4().hex, "status": "completed", "items": []}
+                self.on_notification("turn/completed", {"threadId": params["threadId"], "turn": turn})
+                return {"turn": turn}
             self.next_turn += 1
             turn = {"id": "turn-" + str(self.next_turn), "status": "inProgress", "items": []}
             self.notify("turn/started", turn=turn)
@@ -316,6 +323,113 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(self.aliases.read(), {})
         retry = self.workers.start_worker("Retry", cwd=str(repo), alias="reserved")
         self.assertEqual(retry["status"], "completed")
+
+    def test_fork_by_alias_and_id_forwards_thread_and_turn_options(self):
+        self.workers.start_worker("Remember", cwd=str(self.root), alias="parent")
+        for selector, cwd in [({"source_alias": "parent"}, None),
+                              ({"source_thread_id": "thread-1"}, str(self.root / "new"))]:
+            with self.subTest(selector=selector):
+                child = self.workers.fork_worker("Recall", **selector, cwd=cwd, create_cwd=cwd is not None,
+                                                 sandbox="workspace-write", writable_roots=[str(self.root)],
+                                                 model="test", effort="low", output_schema={"type": "object"},
+                                                 wait=True, timeout_seconds=1)
+                self.assertEqual(child["forked_from"], "thread-1")
+                self.assertNotEqual(child["thread_id"], "thread-1")
+                self.assertEqual(child["status"], "completed")
+                self.assertTrue(Path(child["cwd"]).is_dir())
+                self.assertEqual(self.client.calls[-2], ("thread/fork", {
+                    "threadId": "thread-1", "approvalPolicy": "never", "ephemeral": False,
+                    "excludeTurns": True, "cwd": str(Path(cwd or self.root).resolve()), "sandbox": "workspace-write",
+                    "model": "test",
+                }))
+                self.assertEqual(self.client.calls[-1], ("turn/start", {
+                    "threadId": child["thread_id"], "input": mcp.text_input("Recall"),
+                    "effort": "low", "model": "test", "outputSchema": {"type": "object"},
+                    "sandboxPolicy": {"type": "workspaceWrite", "writableRoots": [str(self.root.resolve())],
+                                      "networkAccess": False},
+                }))
+
+    def test_fork_unknown_cwd_and_default_sandbox(self):
+        self.client.cwd = str(self.root)
+        child = self.workers.fork_worker("Go", source_thread_id="remote", writable_roots=[])
+        self.assertEqual(self.client.calls[0], ("thread/fork", {
+            "threadId": "remote", "approvalPolicy": "never", "ephemeral": False, "excludeTurns": True,
+        }))
+        self.assertEqual(child["cwd"], str(self.root))
+        self.assertEqual(self.client.calls[1][1]["sandboxPolicy"]["type"], "workspaceWrite")
+        with self.assertRaisesRegex(mcp.WorkerError, "Provide cwd"):
+            self.workers.fork_worker("Go", source_thread_id="remote", worktree=True)
+
+    def test_fork_rejects_invalid_selectors_aliases_and_reused_thread_id(self):
+        for selector in [{}, {"source_thread_id": "parent", "source_alias": "p"}]:
+            with self.assertRaisesRegex(mcp.WorkerError, "source_thread_id.*source_alias"):
+                self.workers.fork_worker("Go", **selector)
+        for alias in ["", " ", " leading", "trailing "]:
+            with self.assertRaisesRegex(mcp.WorkerError, "alias"):
+                self.workers.fork_worker("Go", source_thread_id="parent", alias=alias)
+        self.assertEqual(self.client.calls, [])
+        with patch.object(self.client, "request", return_value={"thread": {"id": "parent"}}):
+            with self.assertRaisesRegex(mcp.WorkerError, "source thread"):
+                self.workers.fork_worker("Go", source_thread_id="parent", alias="child")
+        self.assertEqual(self.aliases.read(), {})
+
+    def test_fork_worktrees_use_inherited_or_explicit_repo_and_persist_aliases(self):
+        seed_repo(self.root / "parent")
+        seed_repo(self.root / "other")
+        self.workers.start_worker("Go", cwd=str(self.root / "parent"), alias="parent")
+        for name, cwd in [("parent", None), ("other", str(self.root / "other"))]:
+            alias = "child-" + name
+            child = self.workers.fork_worker("Go", source_alias="parent", alias=alias, cwd=cwd, worktree=True)
+            path = Path(child["worktree_path"])
+            self.assertEqual(path.parent, self.root.resolve() / name / ".codex-tasks/worktrees")
+            self.assertTrue(path.is_dir())
+            self.assertEqual(self.client.calls[-2][1]["cwd"], str(path))
+            saved = self.aliases.read()[alias]
+            for key in ("thread_id", "cwd", "worktree_path", "branch"):
+                self.assertEqual(saved[key], child[key])
+            self.workers.cleanup_worktree(alias=alias, delete_branch=True)
+
+    def test_failed_fork_rolls_back_worktree_and_releases_alias(self):
+        repo = self.root / "repo"
+        seed_repo(repo)
+
+        def fail_fork(method, params):
+            self.assertEqual(method, "thread/fork")
+            with self.assertRaisesRegex(mcp.WorkerError, "already exists"):
+                self.workers.fork_worker("Duplicate", source_thread_id="parent", alias="child")
+            with self.assertRaisesRegex(mcp.WorkerError, "active turn"):
+                self.workers.cleanup_worktree(worktree_path=params["cwd"])
+            raise mcp.WorkerError("Fork failed")
+
+        with patch.object(self.client, "request", side_effect=fail_fork):
+            with self.assertRaisesRegex(mcp.WorkerError, "Fork failed"):
+                self.workers.fork_worker("Go", source_thread_id="parent", alias="child",
+                                         cwd=str(repo), worktree=True)
+        self.assertEqual(mcp.git(repo, "branch", "--list", "codex/*"), "")
+        self.assertEqual(list((repo / ".codex-tasks/worktrees").iterdir()), [])
+        self.assertEqual(self.aliases.read(), {})
+        self.workers.fork_worker("Retry", source_thread_id="parent", alias="child")
+        with self.assertRaisesRegex(mcp.WorkerError, "already exists"):
+            self.workers.fork_worker("Duplicate", source_thread_id="parent", alias="child")
+
+    def test_parallel_forks_overlap_and_publish_distinct_aliases(self):
+        barriers = {method: threading.Barrier(2, timeout=5) for method in ("thread/fork", "turn/start")}
+        request = self.client.request
+
+        def overlap(method, params):
+            barriers[method].wait()
+            return request(method, params)
+
+        with patch.object(self.client, "request", side_effect=overlap), \
+                concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            forks = [pool.submit(self.workers.fork_worker, "Go", source_thread_id="parent", alias=name)
+                     for name in ("alpha", "beta")]
+            children = [future.result() for future in forks]
+        self.assertNotEqual(children[0]["thread_id"], children[1]["thread_id"])
+        saved = self.aliases.read()
+        for name, child in zip(("alpha", "beta"), children):
+            self.assertEqual(saved[name]["thread_id"], child["thread_id"])
+            self.assertEqual(child["forked_from"], "parent")
 
     def test_resumes_overlap_but_same_worker_is_reserved_until_failure(self):
         entered = threading.Barrier(3, timeout=5)
@@ -613,7 +727,7 @@ class MCPProtocolTests(unittest.TestCase):
             "serverInfo": {"name": mcp.NAME, "version": mcp.VERSION},
         })
         tools = peer.result(peer.send("tools/list"))["result"]["tools"]
-        self.assertEqual(len(tools), 8)
+        self.assertEqual(len(tools), 9)
         self.assertEqual({entry["name"] for entry in tools}, TOOL_NAMES)
         for entry in tools:
             with self.subTest(tool=entry["name"]):
@@ -711,6 +825,45 @@ class LiveTests(unittest.TestCase):
         history = self.peer.call("codex_read_thread", alias=alias, max_turns=2)
         self.assertEqual([turn["turn_id"] for turn in history["turns"]],
                          [started["last_turn_id"], resumed["last_turn_id"]])
+
+    def test_fork_worker_inherits_parent_memory_in_parallel_isolation(self):
+        codeword = uuid.uuid4().hex
+        parent_alias = self.prefix + "-parent"
+        parent = self.peer.call(
+            "codex_start_worker", cwd=str(self.root), alias=parent_alias,
+            wait=True, timeout_seconds=180, response_timeout=190,
+            prompt=f"Remember the codeword {codeword} for later turns. Do not write files. Reply READY.",
+            **LIVE_MODEL,
+        )
+        self.assertEqual(parent["status"], "completed", parent)
+        specs = [
+            ("alpha", {"source_alias": parent_alias}),
+            ("beta", {"source_thread_id": parent["thread_id"]}),
+        ]
+        requests = [self.peer.send_tool(
+            "codex_fork_worker", alias=self.prefix + "-" + tag,
+            cwd=str(self.root / tag), create_cwd=True, wait=False,
+            prompt=f"Recall the codeword from our earlier turn. In your current directory write exactly "
+                   f"the codeword followed by :{tag} to result.txt. Reply DONE.",
+            **selector, **LIVE_MODEL,
+        ) for tag, selector in specs]
+        children = [self.peer.tool_result(request, timeout=90) for request in requests]
+        ids = [child["thread_id"] for child in children]
+        self.assertEqual(len(set(ids + [parent["thread_id"]])), 3)
+        for child in children:
+            self.assertEqual(child["forked_from"], parent["thread_id"])
+        statuses = self.peer.call(
+            "codex_worker_status", thread_ids=ids, wait_for_completion=True,
+            timeout_seconds=240, response_timeout=250,
+        )["workers"]
+        self.assertCountEqual([worker["thread_id"] for worker in statuses], ids)
+        for worker in statuses:
+            self.assertEqual(worker["status"], "completed", worker)
+        for (tag, _), child in zip(specs, children):
+            self.assertEqual(Path(child["cwd"]), self.root / tag)
+            self.assertEqual((self.root / tag / "result.txt").read_text(encoding="utf-8").strip(),
+                             f"{codeword}:{tag}")
+        self.assertFalse((self.root / "result.txt").exists())
 
     def test_parallel_worktrees_edit_in_isolation_and_cleanup(self):
         repo = self.root / "repo"

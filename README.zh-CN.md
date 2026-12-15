@@ -5,7 +5,7 @@
   <p>
     <img src="https://img.shields.io/badge/Lead-Gemini%20(Antigravity)-5145a5" alt="Lead: Gemini (Antigravity)">
     <img src="https://img.shields.io/badge/Workers-Codex%20app--server%20MCP-087e80" alt="Workers: Codex app-server MCP">
-    <img src="https://img.shields.io/badge/Version-2.1.1-2563eb" alt="版本 2.1.1">
+    <img src="https://img.shields.io/badge/Version-2.1.2-2563eb" alt="版本 2.1.2">
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-238636" alt="MIT 许可证"></a>
     <img src="https://img.shields.io/badge/OS-Windows%20%2F%20macOS%20%2F%20Linux-475569" alt="Windows / macOS / Linux">
   </p>
@@ -183,12 +183,12 @@ git clone "https://github.com/maohaotian/Gemini-leads-codex.git" .agents/plugins
 
 ```text
 gemini-leads-codex/
-├── plugin.json                        # Antigravity 插件清单（lead-codex · v2.1.1）
+├── plugin.json                        # Antigravity 插件清单（lead-codex · v2.1.2）
 ├── mcp_config.json                    # 内置 stdio MCP 服务配置
 ├── server/
 │   └── codex_mcp_server.py            # 零依赖 Python 3 本地 MCP 桥接服务
 ├── tests/
-│   └── test_mcp_server.py             # 27 项单元测试 + 可选 --live 端到端实测
+│   └── test_mcp_server.py             # 28 项单元测试 + 可选 --live 端到端实测
 ├── rules/
 │   └── AGENTS.md                      # 常驻 Tech Lead 委派与验收规则
 ├── skills/

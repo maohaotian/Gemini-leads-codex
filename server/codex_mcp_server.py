@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 
 
 NAME = "lead-codex"
-VERSION = "2.1.1"
+VERSION = "2.1.2"
 GIT_TIMEOUT = 30
 LIST_PREVIEW_LIMIT = 200
 
@@ -670,19 +670,41 @@ class WorkerService:
             "created_at": thread.get("createdAt"),
         }
 
-    def list_threads(self, cwd=None, search_term=None, limit=20):
+    def list_threads(self, cwd=None, search_term=None, limit=20, cursor=None):
         if cwd is not None:
             cwd = directory(cwd)
-        result = self.client.request("thread/list", present(limit=limit, cwd=cwd, searchTerm=search_term))
-        aliases = {entry["thread_id"]: name for name, entry in self.aliases.read().items()}
+        result = self.client.request("thread/list", present(
+            limit=limit, cwd=cwd, searchTerm=search_term, cursor=cursor,
+        ))
+        alias_entries = self.aliases.read()
+        aliases = {entry["thread_id"]: name for name, entry in alias_entries.items()}
         with self._state:
             threads = []
             for thread in result["data"]:
                 worker = self.workers.get(thread["id"])
                 running = worker.status == "running" if worker else thread.get("status", {}).get("type") == "active"
                 threads.append(self._summarize_thread(thread, aliases.get(thread["id"]), running))
+            saved_aliases = []
+            for name, entry in alias_entries.items():
+                entry_cwd = entry.get("cwd")
+                if cwd is not None:
+                    if not entry_cwd or Path(entry_cwd).expanduser().resolve() != Path(cwd):
+                        continue
+                worker = self.workers.get(entry["thread_id"])
+                saved_aliases.append({
+                    "alias": name,
+                    "thread_id": entry["thread_id"],
+                    "cwd": entry_cwd,
+                    "running": worker.status == "running" if worker else False,
+                    "updated_at": entry.get("updated_at"),
+                })
         threads.sort(key=lambda item: item["alias"] is None)
-        return {"threads": threads, "next_cursor": result.get("nextCursor")}
+        saved_aliases.sort(key=lambda item: item.get("updated_at") or 0, reverse=True)
+        return {
+            "threads": threads,
+            "saved_aliases": saved_aliases,
+            "next_cursor": result.get("nextCursor"),
+        }
 
     def _fail_pending_run(self, worker, run, error):
         # An early notification may already have completed this run or confirmed an active turn.
@@ -987,8 +1009,8 @@ def tool(name, description, properties, required=()):
 
 
 TOOLS = [
-    tool("list_threads", "List local Codex threads with worker aliases and running state.", {
-        "cwd": STRING, "search_term": schema("string"),
+    tool("list_threads", "List local Codex threads with saved worker aliases, running state, and optional cursor pagination.", {
+        "cwd": STRING, "search_term": schema("string"), "cursor": STRING,
         "limit": schema("integer", minimum=1, maximum=4294967295, default=20),
     }),
     tool("start_worker", "Start a fresh thread for a new project, topic, or independent blind review. "

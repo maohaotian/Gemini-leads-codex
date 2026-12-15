@@ -531,6 +531,49 @@ class WorkerTests(unittest.TestCase):
             self.assertNotIn(noisy, threads[1])
         self.assertLess(len(json.dumps(result)), 2000)
 
+    def test_list_threads_paginates_with_cursor_to_reach_aliased_thread(self):
+        self.aliases.update(lambda entries: entries.update({
+            "exp-main": {"thread_id": "t-exp-main", "cwd": str(self.root), "updated_at": 150},
+        }))
+        seen_params = []
+
+        def paged_list(method, params):
+            self.assertEqual(method, "thread/list")
+            seen_params.append(params)
+            if "cursor" not in params:
+                return {
+                    "data": [
+                        {"id": "t-u1", "cwd": "/other", "preview": "Unnamed 1", "status": {"type": "idle"}},
+                        {"id": "t-u2", "cwd": "/other", "preview": "Unnamed 2", "status": {"type": "idle"}},
+                    ],
+                    "nextCursor": "c2",
+                }
+            self.assertEqual(params["cursor"], "c2")
+            return {
+                "data": [
+                    {"id": "t-u3", "cwd": "/other", "preview": "Unnamed 3", "status": {"type": "idle"}},
+                    {"id": "t-exp-main", "cwd": str(self.root), "preview": "Main exp", "status": {"type": "idle"}},
+                ],
+                "nextCursor": None,
+            }
+
+        with patch.object(self.client, "request", side_effect=paged_list):
+            page1 = self.workers.list_threads(limit=2)
+            self.assertEqual([t["id"] for t in page1["threads"]], ["t-u1", "t-u2"])
+            self.assertTrue(all(t["alias"] is None for t in page1["threads"]))
+            self.assertEqual(page1["next_cursor"], "c2")
+            self.assertEqual([a["alias"] for a in page1["saved_aliases"]], ["exp-main"])
+
+            page2 = self.workers.list_threads(limit=2, cursor=page1["next_cursor"])
+            self.assertEqual([t["id"] for t in page2["threads"]], ["t-exp-main", "t-u3"])
+            self.assertEqual(page2["threads"][0]["alias"], "exp-main")
+            self.assertIsNone(page2["next_cursor"])
+
+        self.assertEqual(seen_params, [{"limit": 2}, {"limit": 2, "cursor": "c2"}])
+        mcp.validate({"cursor": "c2"}, mcp.TOOL_SCHEMAS["codex_list_threads"], "arguments")
+        with self.assertRaisesRegex(mcp.WorkerError, "cursor"):
+            mcp.validate({"cursor": ""}, mcp.TOOL_SCHEMAS["codex_list_threads"], "arguments")
+
     def test_steer_cancel_wait_and_ignore_stale_notifications(self):
         self.client.finish_before_response = False
         started = self.workers.start_worker("Hold", cwd=str(self.root), alias="held")

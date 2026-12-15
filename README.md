@@ -5,7 +5,7 @@
   <p>
     <img src="https://img.shields.io/badge/Lead-Gemini%20(Antigravity)-5145a5" alt="Lead: Gemini (Antigravity)">
     <img src="https://img.shields.io/badge/Workers-Codex%20app--server%20MCP-087e80" alt="Workers: Codex app-server MCP">
-    <img src="https://img.shields.io/badge/Version-2.1.1-2563eb" alt="Version 2.1.1">
+    <img src="https://img.shields.io/badge/Version-2.1.2-2563eb" alt="Version 2.1.2">
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-238636" alt="MIT License"></a>
     <img src="https://img.shields.io/badge/OS-Windows%20%2F%20macOS%20%2F%20Linux-475569" alt="Windows / macOS / Linux">
   </p>
@@ -183,12 +183,12 @@ When the plugin is enabled, **you never need to micromanage workers, worktrees, 
 
 ```text
 gemini-leads-codex/
-├── plugin.json                        # Antigravity plugin manifest (lead-codex · v2.1.1)
+├── plugin.json                        # Antigravity plugin manifest (lead-codex · v2.1.2)
 ├── mcp_config.json                    # Bundled stdio MCP server configuration
 ├── server/
 │   └── codex_mcp_server.py            # Zero-dependency Python 3 MCP bridge to codex app-server
 ├── tests/
-│   └── test_mcp_server.py             # 27 unit tests + opt-in --live E2E suite
+│   └── test_mcp_server.py             # 28 unit tests + opt-in --live E2E suite
 ├── rules/
 │   └── AGENTS.md                      # Always-on Tech Lead & delegation rules
 ├── skills/
